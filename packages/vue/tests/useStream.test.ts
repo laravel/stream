@@ -10,7 +10,7 @@ import {
     it,
     vi,
 } from "vitest";
-import { App, createApp, ref } from "vue";
+import { App, createApp, ref, watch } from "vue";
 import { useJsonStream, useStream } from "../src/composables/useStream";
 
 function withSetup<T>(composable: () => T): [T, App<Element>] {
@@ -79,14 +79,30 @@ describe("useStream", () => {
     it("makes a request with initial input", async () => {
         const initialInput = { test: "data" };
 
-        const [result] = withSetup(() => useStream(url, { initialInput }));
+        const fetching: boolean[] = [];
+        const streaming: boolean[] = [];
+        const data: string[] = [];
 
-        await vi.waitFor(() => expect(result.isFetching.value).toBe(true));
-        await vi.waitFor(() => expect(result.isFetching.value).toBe(false));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.data.value).toBe("chunk1"));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        const [result] = withSetup(() => {
+            const stream = useStream(url, { initialInput });
 
+            // Sync watchers record every transition, so a state that lasts
+            // only a few milliseconds can't slip between polls.
+            watch(stream.isFetching, (v) => fetching.push(v), {
+                flush: "sync",
+            });
+            watch(stream.isStreaming, (v) => streaming.push(v), {
+                flush: "sync",
+            });
+            watch(stream.data, (v) => data.push(v), { flush: "sync" });
+
+            return stream;
+        });
+
+        await vi.waitFor(() => expect(streaming).toEqual([true, false]));
+
+        expect(fetching).toEqual([true, false]);
+        expect(data).toEqual(["chunk1", "chunk1chunk2"]);
         expect(result.data.value).toBe("chunk1chunk2");
 
         result.clearData();
