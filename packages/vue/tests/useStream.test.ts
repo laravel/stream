@@ -10,7 +10,7 @@ import {
     it,
     vi,
 } from "vitest";
-import { App, createApp, ref, watch } from "vue";
+import { App, createApp, ref, Ref, watch } from "vue";
 import { useJsonStream, useStream } from "../src/composables/useStream";
 
 function withSetup<T>(composable: () => T): [T, App<Element>] {
@@ -27,6 +27,24 @@ function withSetup<T>(composable: () => T): [T, App<Element>] {
 
     return [result as T, app];
 }
+
+// Mid-stream values can vanish between waitFor's polls, so record every change and query that history instead.
+const record = <T>(source: Readonly<Ref<T>>): T[] => {
+    const history: T[] = [];
+
+    watch(source, (value) => history.push(value as T), {
+        flush: "sync",
+        immediate: true,
+    });
+
+    return history;
+};
+
+const startsAndStops = async (flag: Readonly<Ref<boolean>>) => {
+    const history = record(flag);
+
+    await vi.waitFor(() => expect(history.slice(-2)).toEqual([true, false]));
+};
 
 describe("useStream", () => {
     const url = "/stream";
@@ -79,30 +97,24 @@ describe("useStream", () => {
     it("makes a request with initial input", async () => {
         const initialInput = { test: "data" };
 
-        const fetching: boolean[] = [];
-        const streaming: boolean[] = [];
-        const data: string[] = [];
+        let fetching: boolean[] = [];
+        let streaming: boolean[] = [];
+        let data: string[] = [];
 
         const [result] = withSetup(() => {
             const stream = useStream(url, { initialInput });
 
-            // Sync watchers record every transition, so a state that lasts
-            // only a few milliseconds can't slip between polls.
-            watch(stream.isFetching, (v) => fetching.push(v), {
-                flush: "sync",
-            });
-            watch(stream.isStreaming, (v) => streaming.push(v), {
-                flush: "sync",
-            });
-            watch(stream.data, (v) => data.push(v), { flush: "sync" });
+            fetching = record(stream.isFetching);
+            streaming = record(stream.isStreaming);
+            data = record(stream.data);
 
             return stream;
         });
 
-        await vi.waitFor(() => expect(streaming).toEqual([true, false]));
+        await vi.waitFor(() => expect(streaming).toEqual([false, true, false]));
 
-        expect(fetching).toEqual([true, false]);
-        expect(data).toEqual(["chunk1", "chunk1chunk2"]);
+        expect(fetching).toEqual([false, true, false]);
+        expect(data).toEqual(["", "chunk1", "chunk1chunk2"]);
         expect(result.data.value).toBe("chunk1chunk2");
 
         result.clearData();
@@ -125,8 +137,7 @@ describe("useStream", () => {
 
         result.send(payload);
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(capturedBody).toEqual(payload);
         expect(result.data.value).toBe("chunk1chunk2");
@@ -139,8 +150,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(onResponse).toHaveBeenCalled();
     });
@@ -152,8 +162,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(onFinish).toHaveBeenCalled();
     });
@@ -165,8 +174,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(onBeforeSend).toHaveBeenCalled();
     });
@@ -209,8 +217,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(onBeforeSend).toHaveBeenCalled();
         expect(capturedBody).toEqual({ modified: true });
@@ -223,8 +230,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(onData).toHaveBeenCalledWith("chunk1");
         expect(onData).toHaveBeenCalledWith("chunk2");
@@ -264,8 +270,7 @@ describe("useStream", () => {
 
         result.send({});
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(result.data.value).toBe(text);
         expect(onData.mock.calls.map(([chunk]) => chunk).join("")).toBe(text);
@@ -303,8 +308,7 @@ describe("useStream", () => {
 
         result.send({});
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(result.jsonData.value).toEqual({
             message: "It’s €250,000 — café",
@@ -330,8 +334,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isFetching.value).toBe(true));
-        await vi.waitFor(() => expect(result.isFetching.value).toBe(false));
+        await startsAndStops(result.isFetching);
 
         expect(onError).toHaveBeenCalledWith(new Error(errorMessage));
         expect(onFinish).toHaveBeenCalled();
@@ -341,6 +344,31 @@ describe("useStream", () => {
 
     it("can cancel the stream", async () => {
         const onCancel = vi.fn();
+
+        server.use(
+            http.post(url, async () => {
+                return new HttpResponse(
+                    new ReadableStream({
+                        async start(controller) {
+                            await delay(20);
+                            controller.enqueue(
+                                new TextEncoder().encode("chunk1"),
+                            );
+
+                            // Never settles, so the stream cannot finish before cancel() lands.
+                            await new Promise<void>(() => {});
+                        },
+                    }),
+                    {
+                        status: 200,
+                        headers: {
+                            "Content-Type": "text/event-stream",
+                        },
+                    },
+                );
+            }),
+        );
+
         const [result] = withSetup(() => useStream(url, { onCancel }));
 
         result.send({ test: "data" });
@@ -372,8 +400,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         document.head.removeChild(metaTag);
         expect(capturedHeaders.get("X-CSRF-TOKEN")).toBe(csrfToken);
@@ -395,8 +422,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(capturedHeaders.get("X-CSRF-TOKEN")).toBe(csrfToken);
         expect(capturedHeaders.get("Content-Type")).toBe("application/json");
@@ -418,8 +444,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         document.cookie = "XSRF-TOKEN=; max-age=0";
 
@@ -448,8 +473,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         document.head.removeChild(metaTag);
         document.cookie = "XSRF-TOKEN=; max-age=0";
@@ -479,8 +503,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         document.cookie = "MY-TOKEN=; max-age=0";
 
@@ -512,19 +535,18 @@ describe("useStream", () => {
         const [result1] = withSetup(() => useStream(url, { id }));
         const [result2] = withSetup(() => useStream(url, { id, onFinish }));
 
+        const data1 = record(result1.data);
+        const data2 = record(result2.data);
+
         result1.send({ test: "data" });
 
-        await vi.waitFor(() => expect(result1.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result2.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result1.data.value).toBe("chunk1"));
-        await vi.waitFor(() => expect(result2.data.value).toBe("chunk1"));
-        await vi.waitFor(() => expect(result1.data.value).toBe("chunk1chunk2"));
-        await vi.waitFor(() => expect(result2.data.value).toBe("chunk1chunk2"));
-        await vi.waitFor(() => expect(result1.isStreaming.value).toBe(false));
-        await vi.waitFor(() => expect(result2.isStreaming.value).toBe(false));
+        await Promise.all([
+            startsAndStops(result1.isStreaming),
+            startsAndStops(result2.isStreaming),
+        ]);
 
-        expect(result1.data.value).toBe("chunk1chunk2");
-        expect(result2.data.value).toBe("chunk1chunk2");
+        expect(data1).toEqual(["", "chunk1", "chunk1chunk2"]);
+        expect(data2).toEqual(["", "chunk1", "chunk1chunk2"]);
 
         expect(capturedHeaders.get("X-STREAM-ID")).toBe(id);
 
@@ -568,8 +590,7 @@ describe("useStream", () => {
 
         result.send();
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(result.data.value).toBe(JSON.stringify(jsonData));
         expect(result.jsonData.value).toEqual(jsonData);
@@ -609,8 +630,7 @@ describe("useStream", () => {
 
         result.send();
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(onError).toHaveBeenCalled();
         expect(result.data.value).toBe(invalidJson);
@@ -654,8 +674,7 @@ describe("useStream", () => {
 
         result.send();
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(result.data.value).toEqual(jsonData);
         expect(result.strData.value).toBe(JSON.stringify(jsonData));
@@ -693,8 +712,7 @@ describe("useStream", () => {
 
         result.send();
 
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-        await vi.waitFor(() => expect(result.isStreaming.value).toBe(false));
+        await startsAndStops(result.isStreaming);
 
         expect(onError).toHaveBeenCalled();
         expect(result.data.value).toBeNull();
@@ -776,10 +794,7 @@ describe("useStream", () => {
             const [result] = withSetup(() => useStream(urlRef, { json: true }));
 
             result.send();
-            await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-            await vi.waitFor(() =>
-                expect(result.isStreaming.value).toBe(false),
-            );
+            await startsAndStops(result.isStreaming);
             await vi.waitFor(() =>
                 expect(result.data.value).toBe(
                     JSON.stringify(jsonData[0].data),
@@ -793,10 +808,7 @@ describe("useStream", () => {
             await vi.waitFor(() => expect(result.data.value).toBe(""));
 
             result.send();
-            await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-            await vi.waitFor(() =>
-                expect(result.isStreaming.value).toBe(false),
-            );
+            await startsAndStops(result.isStreaming);
 
             expect(result.data.value).toBe(JSON.stringify(jsonData[1].data));
         });
@@ -807,10 +819,7 @@ describe("useStream", () => {
             const [result] = withSetup(() => useJsonStream(urlRef));
 
             result.send();
-            await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-            await vi.waitFor(() =>
-                expect(result.isStreaming.value).toBe(false),
-            );
+            await startsAndStops(result.isStreaming);
             await vi.waitFor(() =>
                 expect(result.data.value).toEqual(jsonData[0].data),
             );
@@ -822,10 +831,7 @@ describe("useStream", () => {
             await vi.waitFor(() => expect(result.data.value).toBeNull());
 
             result.send();
-            await vi.waitFor(() => expect(result.isStreaming.value).toBe(true));
-            await vi.waitFor(() =>
-                expect(result.isStreaming.value).toBe(false),
-            );
+            await startsAndStops(result.isStreaming);
 
             expect(result.data.value).toEqual(jsonData[1].data);
         });

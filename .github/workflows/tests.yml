@@ -53,4 +53,5 @@ jobs:
                 version: 11.1.1
 
             - name: Audit dependencies
-              run: pnpm audit
+              # Only what we ship: Dependabot alerts and publish.yml cover dev dependencies.
+              run: pnpm audit --prod
