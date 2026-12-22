@@ -16,6 +16,33 @@ const state = (stream: {
     subscribe: (run: (v: unknown) => void) => () => void;
 }) => get(stream);
 
+// Mid-stream values can vanish between waitFor's polls, so record every change and query that history instead.
+const record = <T, K extends keyof T>(
+    stream: { subscribe: (run: (value: T) => void) => () => void },
+    key: K,
+): T[K][] => {
+    const history: T[K][] = [];
+
+    stream.subscribe((value) => {
+        if (history.at(-1) !== value[key]) {
+            history.push(value[key]);
+        }
+    });
+
+    return history;
+};
+
+const startsAndStops = async <K extends "isFetching" | "isStreaming">(
+    stream: {
+        subscribe: (run: (value: Record<K, boolean>) => void) => () => void;
+    },
+    key: K,
+) => {
+    const history = record(stream, key);
+
+    await vi.waitFor(() => expect(history.slice(-2)).toEqual([true, false]));
+};
+
 describe("useStream", () => {
     const url = "/stream";
     const response = async (duration = 20) => {
@@ -68,14 +95,14 @@ describe("useStream", () => {
         const initialInput = { test: "data" };
 
         const result = useStream(url, { initialInput });
-        await Promise.resolve();
+        const fetching = record(result, "isFetching");
+        const streaming = record(result, "isStreaming");
+        const data = record(result, "data");
 
-        await vi.waitFor(() => expect(state(result).isFetching).toBe(true));
-        await vi.waitFor(() => expect(state(result).isFetching).toBe(false));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).data).toBe("chunk1"));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await vi.waitFor(() => expect(streaming).toEqual([false, true, false]));
 
+        expect(fetching.slice(-2)).toEqual([true, false]);
+        expect(data).toEqual(["", "chunk1", "chunk1chunk2"]);
         expect(state(result).data).toBe("chunk1chunk2");
 
         result.clearData();
@@ -90,8 +117,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(state(result).data).toBe("chunk1chunk2");
     });
@@ -112,8 +138,7 @@ describe("useStream", () => {
 
         result.send(payload);
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(capturedBody).toEqual(payload);
         expect(state(result).data).toBe("chunk1chunk2");
@@ -126,8 +151,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(onResponse).toHaveBeenCalled();
     });
@@ -139,8 +163,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(onFinish).toHaveBeenCalled();
     });
@@ -153,8 +176,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(onBeforeSend).toHaveBeenCalled();
     });
@@ -203,8 +225,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(capturedHeaders?.get("X-Custom-Header")).toBe(customHeader);
         expect(state(result).data).toBe("chunk1chunk2");
@@ -227,8 +248,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         document.cookie = "XSRF-TOKEN=; max-age=0";
 
@@ -258,8 +278,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         document.head.removeChild(metaTag);
         document.cookie = "XSRF-TOKEN=; max-age=0";
@@ -275,8 +294,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(onData).toHaveBeenCalledWith("chunk1");
         expect(onData).toHaveBeenCalledWith("chunk2");
@@ -316,8 +334,7 @@ describe("useStream", () => {
 
         result.send({});
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(state(result).data).toBe(text);
         expect(onData.mock.calls.map(([chunk]) => chunk).join("")).toBe(text);
@@ -355,8 +372,7 @@ describe("useStream", () => {
 
         result.send({});
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(state(result).jsonData).toEqual({
             message: "It’s €250,000 — café",
@@ -383,8 +399,7 @@ describe("useStream", () => {
 
         result.send({ test: "data" });
 
-        await vi.waitFor(() => expect(state(result).isFetching).toBe(true));
-        await vi.waitFor(() => expect(state(result).isFetching).toBe(false));
+        await startsAndStops(result, "isFetching");
 
         expect(onError).toHaveBeenCalledWith(new Error(errorMessage));
         expect(onFinish).toHaveBeenCalled();
@@ -394,6 +409,31 @@ describe("useStream", () => {
 
     it("can cancel the stream", async () => {
         const onCancel = vi.fn();
+
+        server.use(
+            http.post(url, async () => {
+                return new HttpResponse(
+                    new ReadableStream({
+                        async start(controller) {
+                            await delay(20);
+                            controller.enqueue(
+                                new TextEncoder().encode("chunk1"),
+                            );
+
+                            // Never settles, so the stream cannot finish before cancel() lands.
+                            await new Promise<void>(() => {});
+                        },
+                    }),
+                    {
+                        status: 200,
+                        headers: {
+                            "Content-Type": "text/event-stream",
+                        },
+                    },
+                );
+            }),
+        );
+
         const result = useStream(url, { onCancel });
 
         result.send({ test: "data" });
@@ -442,8 +482,7 @@ describe("useStream", () => {
 
         result.send();
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(state(result).data).toBe(JSON.stringify(jsonData));
         expect(state(result).jsonData).toEqual(jsonData);
@@ -486,8 +525,7 @@ describe("useStream", () => {
 
         result.send();
 
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(true));
-        await vi.waitFor(() => expect(state(result).isStreaming).toBe(false));
+        await startsAndStops(result, "isStreaming");
 
         expect(state(result).data).toEqual(jsonData);
         expect(state(result).strData).toBe(JSON.stringify(jsonData));
