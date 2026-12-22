@@ -2,7 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased](https://github.com/laravel/stream/compare/v0.3.19...main)
+## [Unreleased](https://github.com/laravel/stream/compare/v0.3.20...main)
+
+## [v0.3.20](https://github.com/laravel/stream/compare/v0.3.19...v0.3.20) - 2026-12-22
+
+### What's Changed
+
+* Decode multi-byte characters split across chunks in useStream by [@Hamaad616](https://github.com/Hamaad616) in https://github.com/laravel/stream/pull/58
+* Package audit fixes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/stream/pull/59
+* Remove security policy in favor of the org-wide default by [@pushpak1300](https://github.com/pushpak1300) in https://github.com/laravel/stream/pull/60
+* Bump actions/setup-node from 7.0.0 to 7.1.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/61
+* Bump source-map-js from 1.2.1 to 1.2.2 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/62
+* Bump vite from 7.3.5 to 7.3.7 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/63
+* Bump fast-uri from 3.1.8 to 3.1.9 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/64
+* Bump stefanzweifel/git-auto-commit-action from 7.2.0 to 7.2.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/65
+* Dependency bumps by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/stream/pull/66
+* Bump pnpm/action-setup from 6.1.0 to 6.1.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/67
+* Bump minimatch from 11.0.4 to 11.0.10 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/68
+* Bump cross-spawn from 7.0.6 to 7.1.2 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/69
+* Bump ws from 8.21.3 to 8.23.1 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/70
+* Bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/71
+* Bump stefanzweifel/git-auto-commit-action from 7.2.1 to 7.3.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/72
+* Bump vite from 7.3.7 to 7.3.8 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/73
+* Fix CI: semver advisory and flaky Vue test by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/stream/pull/74
+* Add LICENSE.md by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/stream/pull/75
+* Fix flaky stream tests and audit failures in CI by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/stream/pull/76
+
+### New Contributors
+
+* [@Hamaad616](https://github.com/Hamaad616) made their first contribution in https://github.com/laravel/stream/pull/58
+
+**Full Changelog**: https://github.com/laravel/stream/compare/v0.3.19...v0.3.20
 
 ## [v0.3.19](https://github.com/laravel/stream/compare/v0.3.18...v0.3.19) - 2026-09-18
 
@@ -17,8 +47,8 @@ All notable changes to this project will be documented in this file.
 ### What's Changed
 
 * Add `pnpm audit` to test workflow by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/stream/pull/50
-* Bump vitest from 4.1.0 to 4.1.11 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/51
-* Bump pnpm/action-setup from 6.0.10 to 6.1.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/52
+* Bump vitest from 4.1.0 to 4.1.11 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/51
+* Bump pnpm/action-setup from 6.0.10 to 6.1.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/52
 * Pass the frame to `onEvent` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/laravel/stream/pull/54
 * Support any request method in `streamJsonEvents` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/laravel/stream/pull/53
 
@@ -37,18 +67,18 @@ All notable changes to this project will be documented in this file.
 ### What's Changed
 
 * GitHub Actions hardening by [@nunomaduro](https://github.com/nunomaduro) in https://github.com/laravel/stream/pull/30
-* Bump vitest from 4.0.18 to 4.1.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/32
-* Bump svelte from 5.51.4 to 5.55.7 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/31
-* Bump vite from 7.3.1 to 7.3.2 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/33
+* Bump vitest from 4.0.18 to 4.1.0 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/32
+* Bump svelte from 5.51.4 to 5.55.7 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/31
+* Bump vite from 7.3.1 to 7.3.2 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/33
 * Add Dependabot cooldown of 5 days by [@nunomaduro](https://github.com/nunomaduro) in https://github.com/laravel/stream/pull/34
 * Enable Dependabot auto-merge by [@nunomaduro](https://github.com/nunomaduro) in https://github.com/laravel/stream/pull/35
-* Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/36
-* Bump esbuild from 0.27.3 to 0.28.1 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/37
-* Bump vite from 7.3.2 to 7.3.5 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/39
-* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/40
-* Bump stefanzweifel/git-auto-commit-action from 7.1.0 to 7.2.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/41
-* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/42
-* Bump pnpm/action-setup from 6.0.9 to 6.0.10 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/stream/pull/43
+* Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/36
+* Bump esbuild from 0.27.3 to 0.28.1 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/37
+* Bump vite from 7.3.2 to 7.3.5 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/39
+* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/40
+* Bump stefanzweifel/git-auto-commit-action from 7.1.0 to 7.2.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/41
+* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/42
+* Bump pnpm/action-setup from 6.0.9 to 6.0.10 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/stream/pull/43
 * Fall back to the XSRF-TOKEN cookie when resolving CSRF by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/laravel/stream/pull/44
 * Add `useJsonEventStream` hook by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/laravel/stream/pull/45
 * Fix flaky tests by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/stream/pull/47
@@ -57,7 +87,7 @@ All notable changes to this project will be documented in this file.
 ### New Contributors
 
 * [@nunomaduro](https://github.com/nunomaduro) made their first contribution in https://github.com/laravel/stream/pull/30
-* [@dependabot](https://github.com/dependabot)[bot] made their first contribution in https://github.com/laravel/stream/pull/32
+* [@dependabot](https://github.com/dependabot)\[bot\] made their first contribution in https://github.com/laravel/stream/pull/32
 * [@pascalbaljet](https://github.com/pascalbaljet) made their first contribution in https://github.com/laravel/stream/pull/44
 * [@dpletiko](https://github.com/dpletiko) made their first contribution in https://github.com/laravel/stream/pull/48
 
@@ -112,7 +142,7 @@ All notable changes to this project will be documented in this file.
 ### What's Changed
 
 * Prevent destroy errors by checking if method exists by [@tomas-ug](https://github.com/tomas-ug) in https://github.com/laravel/stream/pull/20
-* [Vue Feature]: Support reactive URLs in useStream by [@ayrtonandino](https://github.com/ayrtonandino) in https://github.com/laravel/stream/pull/21
+* \[Vue Feature\]: Support reactive URLs in useStream by [@ayrtonandino](https://github.com/ayrtonandino) in https://github.com/laravel/stream/pull/21
 
 ### New Contributors
 
